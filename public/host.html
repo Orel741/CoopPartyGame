@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Coop Party Game</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="host">
+  <canvas id="game"></canvas>
+
+  <aside id="lobby">
+    <div class="join-title">Join on your phone</div>
+    <img id="qr" alt="QR code to join">
+    <div class="join-url" id="join-url"></div>
+    <div class="join-code-label">Room code</div>
+    <div class="join-code" id="code">····</div>
+    <ul id="players"></ul>
+    <div id="status" class="status">Connecting…</div>
+  </aside>
+
+  <script src="socket.io/socket.io.min.js"></script>
+  <script src="host.js"></script>
+</body>
+</html>

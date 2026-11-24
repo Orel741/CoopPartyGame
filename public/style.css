@@ -1,0 +1,79 @@
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  background: #0f172a;
+  color: #e2e8f0;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+[hidden] { display: none !important; }
+
+/* ---------- Host (PC) ---------- */
+body.host { overflow: hidden; }
+#game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+#lobby {
+  position: fixed; top: 20px; right: 20px; width: 240px;
+  background: rgba(15, 23, 42, 0.88); border: 1px solid #334155; border-radius: 14px;
+  padding: 18px; text-align: center; backdrop-filter: blur(6px);
+}
+.join-title { font-weight: 600; margin-bottom: 10px; }
+#qr { width: 180px; height: 180px; background: #fff; border-radius: 8px; padding: 6px; }
+#qr:not([src]) { visibility: hidden; }
+.join-url { font-size: 12px; color: #94a3b8; word-break: break-all; margin-top: 6px; }
+.join-code-label { margin-top: 14px; font-size: 12px; color: #94a3b8; text-transform: uppercase; letter-spacing: .08em; }
+.join-code { font-size: 44px; font-weight: 800; letter-spacing: .15em; }
+#players { list-style: none; padding: 0; margin: 14px 0 0; text-align: left; }
+#players li { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
+#players li.empty { color: #64748b; }
+.dot { width: 12px; height: 12px; border-radius: 3px; flex: none; }
+.status { margin-top: 10px; font-size: 13px; color: #fbbf24; min-height: 1em; }
+
+/* ---------- Controller (phone) ---------- */
+body.controller {
+  --me: #64748b;
+  overscroll-behavior: none;
+  -webkit-user-select: none; user-select: none;
+  -webkit-touch-callout: none;
+}
+#join {
+  max-width: 360px; margin: 0 auto; padding: 40px 20px;
+  display: flex; flex-direction: column; gap: 16px;
+}
+#join h1 { margin: 0 0 8px; font-size: 28px; }
+#join label { display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: #94a3b8; }
+#join input {
+  font-size: 22px; padding: 12px 14px; border-radius: 10px;
+  border: 1px solid #334155; background: #1e293b; color: #fff;
+}
+#code { text-transform: uppercase; letter-spacing: .2em; font-weight: 700; }
+#join button {
+  font-size: 20px; font-weight: 700; padding: 14px; border: 0; border-radius: 10px;
+  background: #3b82f6; color: #fff;
+}
+.error { color: #f87171; min-height: 1.2em; margin: 0; }
+
+#pad { position: fixed; inset: 0; display: flex; flex-direction: column; }
+#pad header {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 12px 16px; padding-top: max(12px, env(safe-area-inset-top));
+  background: var(--me); color: #fff; font-weight: 700; font-size: 18px;
+}
+.net { font-size: 13px; font-weight: 500; opacity: .85; }
+#stick-area { position: relative; flex: 1; touch-action: none; }
+#stick-area::after {
+  content: "Touch anywhere and drag"; position: absolute; left: 0; right: 0; bottom: 24px;
+  text-align: center; color: #475569; font-size: 14px; pointer-events: none;
+}
+#stick-base {
+  position: absolute; left: 50%; top: 50%; width: 160px; height: 160px; margin: -80px 0 0 -80px;
+  border-radius: 50%; border: 3px solid #334155; background: rgba(51, 65, 85, .35);
+  pointer-events: none; transition: opacity .15s; opacity: .6;
+}
+#stick-base.active { opacity: 1; transition: none; }
+#stick-knob {
+  position: absolute; left: 50%; top: 50%; width: 70px; height: 70px; margin: -35px 0 0 -35px;
+  border-radius: 50%; background: var(--me); box-shadow: 0 4px 14px rgba(0,0,0,.4);
+}
+.overlay {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  background: rgba(15, 23, 42, .85); font-size: 20px; padding: 24px; text-align: center;
+}

@@ -1,23 +1,23 @@
 <!doctype html>
-<html lang="en">
+<html lang="cs">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#0f172a">
-  <title>Controller</title>
+  <title>Ovladač</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body class="controller">
   <form id="join">
-    <h1>Join game</h1>
-    <label>Room code
+    <h1>Připojit se</h1>
+    <label>Kód místnosti
       <input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" required>
     </label>
-    <label>Your name
+    <label>Tvoje jméno
       <input id="name" maxlength="16" autocomplete="nickname" required>
     </label>
-    <button type="submit">Join</button>
+    <button type="submit">Připojit</button>
     <p id="error" class="error"></p>
   </form>
 
@@ -26,9 +26,23 @@
       <span id="me"></span>
       <span id="net" class="net"></span>
     </header>
-    <div id="stick-area">
+
+    <!-- No game chosen yet -->
+    <div id="idle" class="message-area">Na obrazovce se vybírá hra…</div>
+
+    <!-- Connection test: joystick -->
+    <div id="stick-area" hidden>
       <div id="stick-base"><div id="stick-knob"></div></div>
     </div>
+
+    <!-- Basket: flick the ball -->
+    <div id="flick-area" hidden>
+      <div id="flick-msg" class="flick-msg"></div>
+      <div id="flick-ball" class="flick-ball"></div>
+      <div id="flick-hint" class="flick-hint">Švihni prstem nahoru směrem ke koši</div>
+      <button id="flick-start" class="big-btn" hidden>Start</button>
+    </div>
+
     <div id="overlay" class="overlay" hidden></div>
   </main>
 

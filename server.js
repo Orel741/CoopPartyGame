@@ -1,6 +1,8 @@
-// Coop Party Game: connection prototype.
+// Coop Party Game server.
 // The PC opens the host page, which creates a room. Phones join that room
-// and send joystick input, which the server relays to the host.
+// and send input (joystick, flicks), which the server relays to the host.
+// The host runs the games; the server only relays messages and remembers
+// the host's current state so phones that (re)join see the right controls.
 
 const path = require('path');
 const http = require('http');
@@ -73,6 +75,7 @@ const io = new Server(server, {
 /**
  * rooms: code -> {
  *   code, hostKey, hostSocket, hostTimer,
+ *   state,   // last state the host broadcast to phones, e.g. { game: 'basket', phase: 'playing' }
  *   players: Map<playerId, { slot, name, socketId, timer }>
  * }
  */
@@ -123,7 +126,7 @@ io.on('connection', (socket) => {
       room = existing;
       clearTimeout(room.hostTimer);
     } else {
-      room = { code: newCode(), hostKey: randomKey(), hostSocket: null, hostTimer: null, players: new Map() };
+      room = { code: newCode(), hostKey: randomKey(), hostSocket: null, hostTimer: null, state: null, players: new Map() };
       rooms.set(room.code, room);
     }
     room.hostSocket = socket.id;
@@ -139,10 +142,10 @@ io.on('connection', (socket) => {
     if (typeof reply !== 'function') return;
     const code = String(msg?.code || '').trim().toUpperCase();
     const playerId = String(msg?.playerId || '').slice(0, 64);
-    const name = String(msg?.name || '').trim().slice(0, 16) || 'Player';
+    const name = String(msg?.name || '').trim().slice(0, 16) || 'Hráč';
     const room = rooms.get(code);
-    if (!room) return reply({ error: 'Room not found. Check the code on the screen.' });
-    if (!playerId) return reply({ error: 'Missing player id.' });
+    if (!room) return reply({ error: 'Místnost neexistuje. Zkontroluj kód na obrazovce.' });
+    if (!playerId) return reply({ error: 'Chybí ID hráče.' });
 
     let player = room.players.get(playerId);
     if (player) {
@@ -156,13 +159,13 @@ io.on('connection', (socket) => {
     } else {
       const used = new Set([...room.players.values()].map((p) => p.slot));
       const slot = [...Array(MAX_PLAYERS).keys()].find((s) => !used.has(s));
-      if (slot === undefined) return reply({ error: 'Room is full (4 players).' });
+      if (slot === undefined) return reply({ error: 'Místnost je plná (4 hráči).' });
       player = { slot, name, socketId: null, timer: null };
       room.players.set(playerId, player);
     }
     player.socketId = socket.id;
     socket.data = { role: 'player', code, playerId };
-    reply({ slot: player.slot, hostConnected: Boolean(room.hostSocket) });
+    reply({ slot: player.slot, hostConnected: Boolean(room.hostSocket), state: room.state });
     sendToHost(room, 'players', playerList(room));
   });
 
@@ -177,6 +180,41 @@ io.on('connection', (socket) => {
     const x = clamp(Number(msg?.x) || 0);
     const y = clamp(Number(msg?.y) || 0);
     if (room.hostSocket) io.to(room.hostSocket).volatile.emit('input', { slot: player.slot, x, y });
+  });
+
+  // One-off player actions, e.g. a flick: { type: 'flick', x, y, speed }.
+  socket.on('action', (msg) => {
+    const d = socket.data;
+    if (d?.role !== 'player' || !msg || typeof msg !== 'object') return;
+    const room = rooms.get(d.code);
+    const player = room?.players.get(d.playerId);
+    if (!player) return;
+    const action = {
+      slot: player.slot,
+      type: String(msg.type || '').slice(0, 20),
+      x: clamp(Number(msg.x) || 0),
+      y: clamp(Number(msg.y) || 0),
+      speed: Math.max(0, Math.min(20, Number(msg.speed) || 0)),
+    };
+    sendToHost(room, 'action', action);
+  });
+
+  // Host -> all phones: which game is on and its phase. Remembered for phones that join later.
+  socket.on('host:state', (state) => {
+    const room = hostRoom(socket);
+    if (!room || !state || typeof state !== 'object') return;
+    room.state = state;
+    for (const p of room.players.values()) {
+      if (p.socketId) io.to(p.socketId).emit('state', state);
+    }
+  });
+
+  // Host -> one phone: feedback such as "you scored".
+  socket.on('host:to-player', (msg) => {
+    const room = hostRoom(socket);
+    if (!room || !msg) return;
+    const player = [...room.players.values()].find((p) => p.slot === msg.slot);
+    if (player?.socketId) io.to(player.socketId).emit('feedback', msg.data);
   });
 
   socket.on('player:leave', () => {
@@ -218,6 +256,13 @@ io.on('connection', (socket) => {
     }
   });
 });
+
+function hostRoom(socket) {
+  const d = socket.data;
+  if (d?.role !== 'host') return null;
+  const room = rooms.get(d.code);
+  return room && room.hostSocket === socket.id ? room : null;
+}
 
 function clamp(v) {
   return Math.max(-1, Math.min(1, v));

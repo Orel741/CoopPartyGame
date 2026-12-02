@@ -2,8 +2,14 @@
 
 A browser party game: the PC shows the game, and everyone uses their phone as a controller.
 
-Right now this is a **connection prototype**: the PC screen shows four rectangles, and each
-player moves one with an on-screen joystick on their phone.
+The PC screen starts with a game menu:
+
+- **Test připojení** – each player moves a rectangle with an on-screen joystick.
+- **Koš** – coloured balls at the bottom, a basket sliding left and right at the top. Flick on
+  your phone to throw your ball in that direction. 60 seconds, the team collects points
+  (1 per basket, 2 for a hit in the centre).
+
+See `CLAUDE.md` for architecture, socket events and how to add a game.
 
 ## Run it locally
 
@@ -39,7 +45,7 @@ PC's LAN address instead of `localhost`.)
   relays joystick input to the PC screen. A phone or the PC can drop and reconnect within
   60 seconds and keep its slot / room.
 - `public/config.js` – server address used when the pages run on GitHub Pages.
-- `public/host.*` – PC screen: room code, QR code, and the canvas with the rectangles.
-  Movement is simulated on the PC from the latest joystick input.
-- `public/controller.*` – phone page: join form and a floating joystick that sends input
-  30 times a second, plus a latency readout.
+- `public/host.*` – PC screen: room code, QR code, game menu and the canvas. Games run here.
+- `public/games/*.js` – one file per game.
+- `public/controller.*` – phone page: join form, then a joystick or flick pad depending on
+  the game on screen, plus a latency readout.

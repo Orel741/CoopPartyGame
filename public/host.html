@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="cs">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -10,18 +10,30 @@
 <body class="host">
   <canvas id="game"></canvas>
 
+  <section id="menu" hidden>
+    <h1>Vyber hru</h1>
+    <div id="game-list"></div>
+    <p class="hint">Klikni na hru, nebo zmáčkni její číslo na klávesnici.</p>
+  </section>
+
+  <div id="game-ui"></div>
+  <button id="back" class="back" hidden>← Menu</button>
+  <div id="mini-code" class="mini-code" hidden></div>
+
   <aside id="lobby">
-    <div class="join-title">Join on your phone</div>
-    <img id="qr" alt="QR code to join">
+    <div class="join-title">Připoj se mobilem</div>
+    <img id="qr" alt="QR kód pro připojení">
     <div class="join-url" id="join-url"></div>
-    <div class="join-code-label">Room code</div>
+    <div class="join-code-label">Kód místnosti</div>
     <div class="join-code" id="code">····</div>
     <ul id="players"></ul>
-    <div id="status" class="status">Connecting…</div>
+    <div id="status" class="status">Připojuji…</div>
   </aside>
 
   <script src="config.js"></script>
   <script src="vendor/socket.io.min.js"></script>
+  <script src="games/connection.js"></script>
+  <script src="games/basket.js"></script>
   <script src="host.js"></script>
 </body>
 </html>

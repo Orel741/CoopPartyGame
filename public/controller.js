@@ -33,6 +33,7 @@
   if ($code.value && !$name.value) $name.focus();
 
   let joined = null; // { code, name }
+  let mySlot = null;
   let state = {};    // what the PC screen is running: { game, controls, phase, total }
 
   $join.addEventListener('submit', (e) => {
@@ -60,6 +61,7 @@
       }
       $join.hidden = true;
       $pad.hidden = false;
+      mySlot = res.slot;
       document.body.style.setProperty('--me', COLORS[res.slot]);
       $me.textContent = joined.name;
       showOverlay(res.hostConnected ? null : 'Čekám na herní obrazovku…');
@@ -96,11 +98,29 @@
     });
   }, 2000);
 
+  // ---- Game-specific phone screens (pads/*.js) ----
+  // A pad: { controls: [...], el, init(ctx), apply(state, prev), feedback?(data) }.
+  // It is shown while state.controls is one of its controls values.
+  const PADS = window.CPG_PADS || [];
+  const padCtx = {
+    socket,
+    store,
+    vibrate: (p) => vibrate(p),
+    slot: () => mySlot,
+    room: () => joined?.code,
+  };
+  PADS.forEach((p) => p.init(padCtx));
+
   // ---- Which controls to show ----
   function applyState(s) {
     const prev = state;
     state = s || {};
     $idle.hidden = Boolean(state.controls);
+    for (const p of PADS) {
+      const on = p.controls.includes(state.controls);
+      p.el.hidden = !on;
+      if (on || p.controls.includes(prev.controls)) p.apply(state, prev);
+    }
     $area.hidden = state.controls !== 'joystick';
     $flick.hidden = state.controls !== 'flick';
     if (state.controls !== 'joystick' && touchId !== null) end();
@@ -197,6 +217,7 @@
 
   function onFeedback(d) {
     if (!d) return;
+    for (const p of PADS) if (p.controls.includes(state.controls)) p.feedback?.(d);
     if (d.ready) setBallReady(true);
     if (d.scored !== undefined) {
       myPoints += d.scored;

@@ -150,3 +150,129 @@ body.controller {
   font-size: 64px; font-weight: 900; color: var(--me); animation: flash .9s ease-out forwards;
 }
 @keyframes flash { from { opacity: 1; transform: scale(.6); } 30% { transform: scale(1.1); } to { opacity: 0; transform: translateY(-40px); } }
+
+/* ---------- Vynálezci: PC ---------- */
+.vyn {
+  position: absolute; inset: 0; pointer-events: none;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 2.4vh; padding: 9vh 4vw 5vh; text-align: center; font-size: 2.6vh;
+}
+.vyn.with-lobby { padding-right: 300px; }
+.vyn button { pointer-events: auto; }
+.vyn .big-btn { font-size: 3.2vh; }
+.vyn .big-btn:disabled { background: #334155; color: #64748b; cursor: default; }
+.vyn-title { font-size: 11vh; font-weight: 900; letter-spacing: -.02em; color: #fde68a; line-height: 1; }
+.vyn-sub { font-size: 4vh; color: #cbd5e1; }
+.vyn-note { color: #94a3b8; font-size: 2.4vh; }
+.vyn-rules { text-align: left; font-size: 3vh; line-height: 1.5; max-width: 60vw; margin: 0; }
+.vyn-round { position: absolute; top: 2.5vh; left: 50%; transform: translateX(-50%); font-size: 3vh; color: #93c5fd; font-weight: 700; }
+.vyn-timer {
+  position: absolute; top: 2vh; right: 3vw; font-size: 7vh; font-weight: 900; color: #fde68a;
+  min-width: 2ch; text-align: right; font-variant-numeric: tabular-nums;
+}
+.vyn-timer.low { color: #f87171; }
+.vyn-players { display: flex; flex-wrap: wrap; gap: 1.2vh; justify-content: center; }
+.vyn-chip {
+  display: inline-flex; align-items: center; gap: .4em; padding: .2em .7em; border-radius: 999px;
+  background: color-mix(in srgb, var(--c) 25%, transparent); border: 2px solid var(--c); font-weight: 700;
+  font-size: 3vh; white-space: nowrap;
+}
+.vyn-customer {
+  display: flex; align-items: center; gap: 3vw; text-align: left; max-width: 80vw;
+  background: rgba(15, 23, 42, .85); border: 2px solid #334155; border-radius: 2vh; padding: 3vh 3vw;
+}
+.vyn-emoji { font-size: 12vh; line-height: 1; }
+.vyn-customer.big .vyn-emoji { font-size: 20vh; }
+.vyn-who { font-size: 4.5vh; font-weight: 800; }
+.vyn-who span { font-weight: 500; color: #94a3b8; font-size: 3.4vh; }
+.vyn-quote { font-size: 4.4vh; font-style: italic; margin-top: 1vh; line-height: 1.3; }
+.vyn-customer.big .vyn-quote { font-size: 6vh; }
+.vyn-pitch { display: flex; align-items: center; gap: 4vw; }
+.vyn-stage { width: min(72vh, 52vw); height: min(72vh, 52vw); }
+.vyn-pitch-side { display: flex; flex-direction: column; gap: 2.4vh; align-items: flex-start; text-align: left; max-width: 34vw; }
+.vyn-pitch-name { font-size: 7vh; font-weight: 900; line-height: 1.05; color: #fde68a; }
+.vyn-by, .vyn-for { font-size: 3.4vh; color: #cbd5e1; }
+.vyn-hint { font-size: 2.6vh; color: #94a3b8; }
+.vyn-next { font-size: 2.4vh; color: #94a3b8; display: flex; gap: .6em; flex-wrap: wrap; align-items: center; }
+.vyn-next .vyn-chip { font-size: 2.2vh; }
+.vyn-head { font-size: 5vh; font-weight: 800; }
+.vyn-grid { display: flex; gap: 2.5vw; justify-content: center; flex-wrap: wrap; }
+.vyn-card {
+  display: flex; flex-direction: column; align-items: center; gap: 1vh; padding: 1.5vh;
+  width: min(38vh, 21vw); border-radius: 2vh; background: rgba(15, 23, 42, .8); border: 3px solid var(--c);
+  transition: transform .3s;
+}
+.vyn-card canvas { width: 100%; aspect-ratio: 1; }
+.vyn-card .vyn-chip { font-size: 2.4vh; }
+.vyn-card.win { transform: scale(1.08); box-shadow: 0 0 0 .6vh #fde68a, 0 0 6vh rgba(253, 230, 138, .6); }
+.vyn-card-name { font-size: 3.2vh; font-weight: 800; line-height: 1.1; }
+.vyn-status { color: #94a3b8; font-size: 2.4vh; }
+.vyn-gain { font-size: 5vh; font-weight: 900; color: #fde68a; animation: vyn-pop .4s ease-out; }
+.vyn-gain.hidden { color: #475569; animation: none; }
+@keyframes vyn-pop { from { transform: scale(.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.vyn-standings { list-style: none; padding: 0; margin: 0; display: flex; gap: 2vw; flex-wrap: wrap; justify-content: center; }
+.vyn-standings li { display: flex; align-items: center; gap: .6em; font-size: 3.2vh; }
+.vyn-standings .muted { font-size: 2.4vh; }
+
+/* ---------- Vynálezci: phone ---------- */
+.controller input { -webkit-user-select: text; user-select: text; }
+.vyn-pad { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.vyn-top { display: flex; justify-content: space-between; padding: 6px 14px; font-size: 14px; color: #94a3b8; }
+.vyn-time { font-weight: 800; color: #fde68a; font-variant-numeric: tabular-nums; }
+.vyn-time.low { color: #f87171; }
+.vyn-msg {
+  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+  padding: 20px; text-align: center; font-size: 17px; line-height: 1.4;
+}
+.vyn-msg p { margin: 4px 0; }
+.vyn-big { font-size: 30px; font-weight: 900; }
+.vyn-emoji-big { font-size: 72px; line-height: 1; }
+.vyn-quote-sm { font-size: 20px; font-style: italic; }
+.vyn-money { font-size: 56px; font-weight: 900; color: #fde68a; }
+.vyn-btn {
+  font: 700 17px system-ui, sans-serif; padding: 12px 18px; border-radius: 10px; border: 1px solid #475569;
+  background: #1e293b; color: #e2e8f0;
+}
+.vyn-draw { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px; padding: 0 10px 10px; }
+.vyn-brief { font-size: 14px; color: #cbd5e1; line-height: 1.3; max-height: 3.9em; overflow: hidden; }
+.vyn-wrap { flex: 1; min-height: 120px; display: flex; align-items: center; justify-content: center; }
+#vyn-cv { touch-action: none; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,.4); }
+.vyn-help { font-size: 13px; color: #94a3b8; text-align: center; min-height: 1.2em; }
+.vyn-row { display: flex; gap: 6px; align-items: center; }
+.vyn-row > * { flex: 1; }
+.vyn-tab, .vyn-tool, .vyn-send {
+  font: 700 15px system-ui, sans-serif; padding: 10px 4px; border-radius: 9px; border: 2px solid #334155;
+  background: #1e293b; color: #e2e8f0; min-width: 0;
+}
+.vyn-tab.on, .vyn-tool.on { border-color: var(--me); background: #334155; }
+.vyn-tab#vyn-pivot.on { border-color: #a78bfa; }
+.vyn-color { height: 40px; border-radius: 50%; border: 3px solid #1e293b; background: var(--col); flex: 0 0 40px; }
+.vyn-color.on { border-color: #fff; box-shadow: 0 0 0 2px var(--me); }
+.vyn-send { background: var(--me); border-color: var(--me); color: #fff; flex: 0 0 auto; padding: 10px 16px; }
+#vyn-name {
+  font-size: 16px; padding: 10px 12px; border-radius: 9px; border: 1px solid #334155;
+  background: #1e293b; color: #fff; min-width: 0;
+}
+.vyn-demo {
+  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+  padding: 16px; touch-action: none; text-align: center;
+}
+.vyn-demo-name { font-size: 22px; font-weight: 800; }
+.vyn-demo-help { font-size: 14px; color: #94a3b8; text-align: center; }
+.vyn-meter-track { width: 80%; height: 14px; border-radius: 7px; background: #1e293b; position: relative; overflow: hidden; }
+.vyn-meter { position: absolute; left: 45%; width: 10%; top: 0; bottom: 0; border-radius: 7px; background: var(--me); }
+.vyn-invest { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; padding: 0 12px 14px; }
+.vyn-left { font-size: 20px; text-align: center; }
+.vyn-invest .vyn-grid { flex: 1; min-height: 0; overflow: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-content: start; }
+.vyn-inv {
+  border: 3px solid var(--c); border-radius: 12px; padding: 6px; text-align: center; background: #1e293b;
+  touch-action: manipulation; -webkit-user-select: none; user-select: none;
+}
+.vyn-inv.has { background: #334155; }
+.vyn-inv canvas { width: 100%; aspect-ratio: 1; display: block; pointer-events: none; }
+.vyn-inv-name { font-weight: 800; font-size: 15px; margin-top: 4px; line-height: 1.15; }
+.vyn-inv-by { font-size: 13px; color: #94a3b8; }
+.vyn-coins { font-size: 20px; min-height: 26px; color: #64748b; }
+.vyn-coins:not(:empty) { font-size: 18px; }
+.vyn-invest .big-btn { margin-top: 0; }
+.vyn-invest .big-btn:disabled { background: #334155; color: #64748b; }

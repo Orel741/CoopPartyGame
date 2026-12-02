@@ -5,7 +5,9 @@
   const SIZE = 70;
 
   const base = new URL('.', location.href); // works under any hidden sub-path
-  const socket = io({ path: base.pathname + 'socket.io' });
+  const server = window.CPG_SERVER; // set when the pages are hosted apart from the server
+  const socket = server ? io(server) : io({ path: base.pathname + 'socket.io' });
+  const qrBase = server ? server.replace(/\/?$/, '/') : '';
 
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
@@ -43,15 +45,21 @@
     socket.emit('host:create', room || {}, (res) => {
       room = { code: res.code, hostKey: res.hostKey };
       sessionStorage.setItem('cpg-room', JSON.stringify(room));
-      const joinUrl = new URL('play?room=' + res.code, base).href;
+      // On GitHub Pages the phone page is the folder play/.
+      const joinUrl = new URL((server ? 'play/' : 'play') + '?room=' + res.code, base).href;
       $code.textContent = res.code;
       $url.textContent = joinUrl.replace(/^https?:\/\//, '');
-      $qr.src = 'qr.svg?text=' + encodeURIComponent(joinUrl);
+      $qr.src = qrBase + 'qr.svg?text=' + encodeURIComponent(joinUrl);
       setPlayers(res.players);
       $status.textContent = '';
     });
   });
   socket.on('disconnect', () => { $status.textContent = 'Connection lost, reconnecting…'; });
+  // The free server sleeps when idle and takes ~30 s to wake up.
+  const wakeTimer = setTimeout(() => {
+    if (!socket.connected) $status.textContent = 'Waking up the server, this can take ~30 s…';
+  }, 3000);
+  socket.once('connect', () => clearTimeout(wakeTimer));
 
   socket.on('players', setPlayers);
 

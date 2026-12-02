@@ -14,6 +14,10 @@ const PORT = Number(process.env.PORT) || 3000;
 const BASE_PATH = normalizeBase(process.env.BASE_PATH || '/');
 const MAX_PLAYERS = 4;
 const RECONNECT_GRACE_MS = 60_000;
+// Sites allowed to talk to this server when the pages are hosted elsewhere
+// (GitHub Pages). Comma-separated; '*' allows any.
+const CORS_ORIGINS = (process.env.CORS_ORIGINS || 'https://orel741.github.io')
+  .split(',').map((s) => s.trim()).filter(Boolean);
 
 function normalizeBase(p) {
   if (!p.startsWith('/')) p = '/' + p;
@@ -35,6 +39,9 @@ const router = express.Router();
 const pub = path.join(__dirname, 'public');
 router.get('/', (req, res) => res.sendFile(path.join(pub, 'host.html')));
 router.get('/play', (req, res) => res.sendFile(path.join(pub, 'controller.html')));
+router.get('/health', (req, res) => res.type('text/plain').send('ok'));
+router.get('/vendor/socket.io.min.js', (req, res) =>
+  res.sendFile(path.join(__dirname, 'node_modules/socket.io/client-dist/socket.io.min.js')));
 router.get('/robots.txt', (req, res) => res.type('text/plain').send('User-agent: *\nDisallow: /\n'));
 router.get('/qr.svg', async (req, res) => {
   const text = String(req.query.text || '').slice(0, 300);
@@ -56,6 +63,7 @@ app.use(BASE_PATH, router);
 const server = http.createServer(app);
 const io = new Server(server, {
   path: BASE_PATH + 'socket.io',
+  cors: { origin: CORS_ORIGINS.includes('*') ? true : CORS_ORIGINS },
   pingInterval: 10_000,
   pingTimeout: 8_000,
 });

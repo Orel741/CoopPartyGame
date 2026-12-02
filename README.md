@@ -18,37 +18,27 @@ PC's LAN address instead of `localhost`.)
 
 ## Settings (environment variables)
 
-| Variable    | Default | What it does |
-|-------------|---------|--------------|
-| `PORT`      | `3000`  | Port the server listens on. |
-| `BASE_PATH` | `/`     | URL prefix the game lives under, e.g. `/hra-x7k2/`. Use an unguessable one to keep the game hidden. |
+| Variable       | Default                     | What it does |
+|----------------|-----------------------------|--------------|
+| `PORT`         | `3000`                      | Port the server listens on (Render sets it). |
+| `BASE_PATH`    | `/`                         | URL prefix when the server also serves the pages, e.g. `/hra-x7k2/`. |
+| `CORS_ORIGINS` | `https://orel741.github.io` | Sites allowed to connect when the pages are hosted elsewhere. Comma-separated, `*` for any. |
 
-The game is always sent with `noindex` headers and its own `robots.txt`, so search engines
-skip it. Keep the real `BASE_PATH` out of this repo if the repo is public.
+## Online setup: pages on GitHub Pages, server on Render
 
-## Deploying behind a web server
-
-The server needs Node.js 18+ and WebSockets. Behind nginx, for example:
-
-```nginx
-location /hra-x7k2/ {
-    proxy_pass http://127.0.0.1:3000;
-    proxy_http_version 1.1;
-    proxy_set_header Upgrade $http_upgrade;
-    proxy_set_header Connection "upgrade";
-    proxy_set_header Host $host;
-    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-    proxy_set_header X-Forwarded-Proto $scheme;
-}
-```
-
-and start the app with `BASE_PATH=/hra-x7k2/ npm start` (or under pm2 / systemd).
+- **Pages** (PC screen and phone controller) are built from `public/` by
+  `.github/workflows/pages.yml` and published to https://orel741.github.io/CoopPartyGame/
+  (phones use `.../play/`). Pages needs the repo to be public, or a paid GitHub plan.
+- **Server** runs on Render's free plan (Node, build `npm ci`, start `npm start`).
+  The free plan sleeps after ~15 minutes idle, so the first connection can take ~30 s.
+- `public/config.js` tells the pages where the server is. Update it if the Render URL changes.
 
 ## How it works
 
 - `server.js` – Express + Socket.IO. Creates rooms, gives each phone a slot (max 4), and
   relays joystick input to the PC screen. A phone or the PC can drop and reconnect within
   60 seconds and keep its slot / room.
+- `public/config.js` – server address used when the pages run on GitHub Pages.
 - `public/host.*` – PC screen: room code, QR code, and the canvas with the rectangles.
   Movement is simulated on the PC from the latest joystick input.
 - `public/controller.*` – phone page: join form and a floating joystick that sends input

@@ -4,7 +4,10 @@
   const SEND_HZ = 30;
 
   const base = new URL('.', location.href);
-  const socket = io({ path: base.pathname + 'socket.io', autoConnect: false });
+  const server = window.CPG_SERVER;
+  const socket = server
+    ? io(server, { autoConnect: false })
+    : io({ path: base.pathname + 'socket.io', autoConnect: false });
 
   const $join = document.getElementById('join');
   const $code = document.getElementById('code');
@@ -47,7 +50,7 @@
   socket.on('connect', () => { if (joined) join(); });
   socket.on('disconnect', () => showOverlay('Reconnecting…'));
   socket.on('connect_error', () => {
-    if ($pad.hidden) $error.textContent = 'Cannot reach the server. Retrying…';
+    if ($pad.hidden) $error.textContent = 'Connecting to the server (it may take ~30 s to wake up)…';
   });
 
   function join() {
@@ -64,7 +67,7 @@
       document.body.style.setProperty('--me', COLORS[res.slot]);
       $me.textContent = joined.name;
       showOverlay(res.hostConnected ? null : 'Waiting for the game screen…');
-      history.replaceState(null, '', 'play?room=' + joined.code);
+      history.replaceState(null, '', '?room=' + joined.code);
     });
   }
 

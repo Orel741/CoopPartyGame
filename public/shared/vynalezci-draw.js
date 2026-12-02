@@ -1,7 +1,8 @@
 // Vynálezci drawing format, shared by the phone (where it is drawn) and the PC (where it is shown).
 //
-// An invention: { name, body: [stroke], mech: [stroke], pivot: [x, y] | null }
-//   body = the fixed part, mech = the moving part that turns around pivot.
+// An invention: { name, slogan, motion, body: [stroke], mech: [stroke], pivot: [x, y] | null }
+//   body = the fixed part, mech = the moving part. motion: 'spin' (turns around pivot,
+//   tilt = speed), 'swing' (swings around pivot, tilt = angle), 'pump' (moves up and down, tilt = height).
 // A stroke: { c, p } where c is a colour index (-1 = eraser) and p is a flat list of
 // points [x0, y0, x1, y1, ...] in whole numbers 0..1000 on a square canvas.
 // Vectors instead of an image: small to send, and the PC redraws them sharp at any size.
@@ -13,6 +14,8 @@ window.VYN_DRAW = (() => {
   const PAPER = '#fdf8ec';
   const MAX_STROKES = 400;
   const MAX_POINTS = 4000; // numbers per stroke
+  const MOTIONS = { spin: 'točí se', swing: 'kývá se', pump: 'pumpuje' };
+  const MOTION_KEYS = Object.keys(MOTIONS);
 
   function widthOf(c, widthScale) { return c < 0 ? ERASER : PEN * widthScale; }
 
@@ -90,6 +93,8 @@ window.VYN_DRAW = (() => {
   }
 
   // Paints an invention into a size×size square at (x, y), mechanism turned by angle.
+  // opts: paper, bodyAlpha, mechAlpha, dy (mechanism shift, fraction of size),
+  // bodyRot / mechRot / mechShift [dx, dy] (extra transforms for the "porucha" effect).
   function draw(ctx, layers, x, y, size, angle = 0, opts = {}) {
     ctx.save();
     ctx.translate(x, y);
@@ -98,15 +103,41 @@ window.VYN_DRAW = (() => {
       roundRect(ctx, 0, 0, size, size, size * 0.04);
       ctx.fill();
     }
+    const c = size / 2;
+    ctx.save();
+    if (opts.bodyRot) { ctx.translate(c, c); ctx.rotate(opts.bodyRot); ctx.translate(-c, -c); }
     if (opts.bodyAlpha !== undefined) ctx.globalAlpha = opts.bodyAlpha;
     ctx.drawImage(layers.body, 0, 0, size, size);
+    ctx.restore();
     ctx.globalAlpha = opts.mechAlpha ?? 1;
     const px = layers.pivot[0] / UNIT * size, py = layers.pivot[1] / UNIT * size;
-    ctx.translate(px, py);
-    ctx.rotate(angle);
+    const sh = opts.mechShift || [0, 0];
+    ctx.translate(px + sh[0] * size, py + sh[1] * size + (opts.dy || 0) * size);
+    ctx.rotate(angle + (opts.mechRot || 0));
     ctx.translate(-px, -py);
     ctx.drawImage(layers.mech, 0, 0, size, size);
     ctx.restore();
+  }
+
+  // Moves the mechanism one frame. m = { angle, omega, dy, speed, ... } is kept by the caller,
+  // x = tilt −1..1. Returns nothing; read m.angle / m.dy. m.speed is how fast it moves (for sound).
+  function step(m, motion, x, dt) {
+    const k = Math.min(1, dt * 6);
+    const a0 = m.angle || 0, d0 = m.dy || 0;
+    if (motion === 'swing') {
+      m.angle = a0 + (x * 1.1 - a0) * k;
+      m.dy = 0;
+      m.speed = dt ? Math.abs(m.angle - a0) / dt : 0;
+    } else if (motion === 'pump') {
+      m.dy = d0 + (-x * 0.14 - d0) * k;
+      m.angle = 0;
+      m.speed = dt ? Math.abs(m.dy - d0) / dt * 8 : 0;
+    } else {
+      m.omega = (m.omega || 0) + (x * 9 - (m.omega || 0)) * k;
+      m.angle = a0 + m.omega * dt;
+      m.dy = 0;
+      m.speed = Math.abs(m.omega);
+    }
   }
 
   function roundRect(ctx, x, y, w, h, r) {
@@ -131,12 +162,17 @@ window.VYN_DRAW = (() => {
       })
       .filter((s) => s.p.length >= 2);
     const pivot = Array.isArray(d?.pivot) && d.pivot.length === 2 ? d.pivot.map(num) : null;
-    return { name: String(d?.name || '').replace(/\s+/g, ' ').trim().slice(0, 30), body: strokes(d?.body), mech: strokes(d?.mech), pivot };
+    const text = (v, n) => String(v || '').replace(/\s+/g, ' ').trim().slice(0, n);
+    return {
+      name: text(d?.name, 30), slogan: text(d?.slogan, 60),
+      motion: MOTION_KEYS.includes(d?.motion) ? d.motion : 'spin',
+      body: strokes(d?.body), mech: strokes(d?.mech), pivot,
+    };
   }
 
   function isEmpty(inv) {
     return !inv || (!(inv.body || []).length && !(inv.mech || []).length);
   }
 
-  return { UNIT, COLORS, PEN, ERASER, PAPER, drawStroke, drawSegment, renderLayer, pivotOf, makeLayers, draw, roundRect, sanitize, isEmpty };
+  return { UNIT, COLORS, PEN, ERASER, PAPER, MOTIONS, MOTION_KEYS, step, drawStroke, drawSegment, renderLayer, pivotOf, makeLayers, draw, roundRect, sanitize, isEmpty };
 })();

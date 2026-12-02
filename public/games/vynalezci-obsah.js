@@ -32,3 +32,20 @@ window.VYN_CUSTOMERS = [
   { id: 29, emoji: '🚿', name: 'Pan Kovář', job: 'otec puberťáka', text: 'Syn je ve sprše hodinu a půl a na mě nezbude teplá voda.' },
   { id: 30, emoji: '💐', name: 'Petra', job: 'věčná družička', text: 'Na každé svatbě chytím kytici, ale ženich se pořád neobjevuje.' },
 ];
+
+// Optional constraints: each player gets one per round. Using it earns +1 mil.
+// if the other players vote that the invention really used it.
+window.VYN_CONSTRAINTS = [
+  'musí být jedlý', 'ovládá se nohama', 'pohání ho křeček', 'vejde se do kapsy', 'musí obsahovat kachnu',
+  'funguje jen v opilosti', 'je postavený ze zbytků z IKEA', 'musí mít kolečka', 'nosí se jako klobouk', 'používá se ve sprše',
+  'obsahuje gumovou rukavici', 'je nafukovací', 'pohání ho pivo', 'ovládají ho dva lidi najednou', 'poslouchá jen tchyni',
+  'musí obsahovat ponožku', 'je na dálkové ovládání', 'vypadá jako zvíře', 'funguje jen o půlnoci', 'je to zároveň lednička',
+  'obsahuje deštník', 'je pro důchodce', 'dá se s ním tancovat', 'musí mít komín', 'obsahuje kytaru',
+  'nikdo se ho nesmí dotknout', 'má knír', 'funguje na magnet', 'pohání ho prdy', 'nabíjí se přes noc pod polštářem',
+  'obsahuje pivní tácek', 'vibruje', 'složí se do krabičky od sirek', 'je ze slaniny', 'potřebuje dva klíče',
+  'obsahuje rotoped', 'má hasicí přístroj', 'zvoní jako kravský zvonec', 'jede na Wi-Fi od souseda', 'má vlastní Instagram',
+  'je pro psa', 'obsahuje lopatu', 'musí plavat', 'je ve tvaru srdce', 'obsahuje zrcadlo',
+  'ovládá se mrkáním', 'je z nafukovacího bazénu', 'má solární panel', 'používá se v posteli', 'obsahuje motorovou pilu',
+  'má padák', 'ovládá se tleskáním', 'potřebuje kečup', 'obsahuje gymnastický míč', 'zapojuje se do zapalovače v autě',
+  'má aspoň tři nohy', 'má tajnou přihrádku na alkohol', 'je upletený z ponožek', 'jede na kávu', 'má velké červené tlačítko PANIKA',
+];

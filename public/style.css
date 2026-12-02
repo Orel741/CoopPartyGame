@@ -249,7 +249,7 @@ body.controller {
 .vyn-color { height: 40px; border-radius: 50%; border: 3px solid #1e293b; background: var(--col); flex: 0 0 40px; }
 .vyn-color.on { border-color: #fff; box-shadow: 0 0 0 2px var(--me); }
 .vyn-send { background: var(--me); border-color: var(--me); color: #fff; flex: 0 0 auto; padding: 10px 16px; }
-#vyn-name {
+#vyn-name, #vyn-slogan {
   font-size: 16px; padding: 10px 12px; border-radius: 9px; border: 1px solid #334155;
   background: #1e293b; color: #fff; min-width: 0;
 }
@@ -276,3 +276,59 @@ body.controller {
 .vyn-coins:not(:empty) { font-size: 18px; }
 .vyn-invest .big-btn { margin-top: 0; }
 .vyn-invest .big-btn:disabled { background: #334155; color: #64748b; }
+
+/* ---------- Vynálezci stage 2 ---------- */
+.vyn-slogan { font-size: 3.6vh; font-style: italic; color: #e2e8f0; }
+.vyn-constraint { font-size: 2.6vh; color: #c4b5fd; }
+.vyn-card-cons { font-size: 2vh; color: #c4b5fd; line-height: 1.2; }
+.vyn-bonus { font-size: 2.4vh; color: #c4b5fd; font-weight: 700; }
+.vyn-titles { display: flex; gap: 1.5vw; flex-wrap: wrap; justify-content: center; }
+.vyn-award {
+  display: flex; flex-direction: column; gap: .6vh; align-items: center; padding: 1.4vh 1.6vw; border-radius: 1.6vh;
+  background: rgba(15, 23, 42, .85); border: 2px solid #a78bfa; max-width: 22vw;
+}
+.vyn-award b { font-size: 3vh; color: #fde68a; }
+.vyn-award span { font-size: 2vh; color: #94a3b8; }
+.vyn-award .vyn-chip { font-size: 2.4vh; }
+.vyn-fx { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.vyn-bubble {
+  position: absolute; bottom: 1vh; padding: .4em .9em; border-radius: 999px; white-space: nowrap;
+  font: 800 3.4vh system-ui, sans-serif; color: #fff; background: var(--c); box-shadow: 0 .6vh 2vh rgba(0,0,0,.45);
+  animation: vyn-rise 2.5s ease-out forwards;
+}
+@keyframes vyn-rise {
+  0% { transform: translateY(0) scale(.5); opacity: 0; }
+  12% { transform: translateY(-6vh) scale(1.1); opacity: 1; }
+  80% { opacity: 1; }
+  100% { transform: translateY(-14vh) scale(1); opacity: 0; }
+}
+
+.vyn-cons-box { margin: 8px 0; padding: 10px 14px; border-radius: 10px; background: #2e1065; color: #ddd6fe; font-size: 15px; display: flex; flex-direction: column; gap: 4px; }
+.vyn-cons-box b { font-size: 19px; color: #fff; }
+.vyn-cons-line { color: #c4b5fd; }
+.vyn-reacts { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 340px; margin-top: 10px; }
+.vyn-react {
+  font: 800 22px system-ui, sans-serif; padding: 18px; border-radius: 14px; border: 0; color: #fff;
+  background: var(--me); box-shadow: 0 4px 0 rgba(0,0,0,.35);
+}
+.vyn-react:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,.35); }
+.vyn-earn { list-style: none; padding: 0; margin: 6px 0; font-size: 16px; text-align: left; }
+.vyn-earn li { padding: 2px 0; }
+.vyn-fxrow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; width: 100%; }
+.vyn-fx-btn {
+  display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 2px; border-radius: 12px;
+  border: 2px solid #334155; background: #1e293b; color: #e2e8f0; font-size: 26px;
+}
+.vyn-fx-btn span { font: 700 12px system-ui, sans-serif; }
+.vyn-fx-btn:active { background: #334155; border-color: var(--me); }
+.vyn-cons {
+  width: 100%; margin-top: 4px; padding: 6px 4px; border-radius: 8px; border: 2px dashed #6d28d9;
+  background: transparent; color: #c4b5fd; font: 600 12px system-ui, sans-serif; line-height: 1.25;
+}
+.vyn-cons i { color: #94a3b8; font-weight: 500; }
+.vyn-cons.on { border-style: solid; background: #4c1d95; color: #fff; }
+.vyn-cons.on::before { content: "✓ "; }
+.vyn-demo { gap: 10px; }
+
+.vyn-tab[data-layer="body"] { flex: .8; }
+.vyn-tab[data-layer="mech"] { flex: 1.4; }

@@ -43,7 +43,9 @@
     if (s.phase === 'brief') {
       const c = s.customer;
       return msg(`<div class="vyn-emoji-big">${c.emoji}</div><div class="vyn-big">${esc(c.name)}</div>
-        <div class="muted">${esc(c.job)}</div><p class="vyn-quote-sm">„${esc(c.text)}“</p><p class="muted">Za chvíli kreslíš vynález, který to vyřeší.</p>`);
+        <div class="muted">${esc(c.job)}</div><p class="vyn-quote-sm">„${esc(c.text)}“</p>
+        <div class="vyn-cons-box">Tvoje tajné omezení (nepovinné, +1 mil.):<b>${esc(s.constraints?.[me()])}</b></div>
+        <p class="muted">Za chvíli kreslíš vynález, který to vyřeší.</p>`);
     }
 
     if (s.phase === 'workshop') {
@@ -55,7 +57,7 @@
         return msg(`<div class="vyn-big">${s.collecting ? 'Čas vypršel' : 'Odevzdáno ✓'}</div><p>Čekáme na ostatní.</p>
           ${s.collecting ? '' : '<button class="vyn-btn" data-act="edit">Ještě upravit</button>'}`);
       }
-      $('vyn-brief').textContent = `${s.customer.emoji} ${s.customer.name}: „${s.customer.text}“`;
+      $('vyn-brief').innerHTML = `${s.customer.emoji} ${esc(s.customer.name)}: „${esc(s.customer.text)}“<br><span class="vyn-cons-line">Omezení: ${esc(s.constraints?.[me()])}</span>`;
       if (view !== 'draw') { show('draw'); requestAnimationFrame(sizeCanvas); }
       return;
     }
@@ -66,12 +68,17 @@
         return;
       }
       return msg(`<div class="muted">Předvádí</div><div class="vyn-big" style="color:${colorOf(s.presenter)}">${esc(s.names?.[s.presenter])}</div>
-        <p class="vyn-quote-sm">${esc(s.invName)}</p><p class="muted">Poslouchej. Za chvíli budeš investovat.</p>`);
+        <p class="vyn-quote-sm">${esc(s.invName)}</p>
+        <div class="vyn-reacts">
+          <button class="vyn-react" data-act="react-wow">Wow! 🤩</button>
+          <button class="vyn-react" data-act="react-what">Cože? 🤨</button>
+          <button class="vyn-react" data-act="react-money">Ber moje peníze! 💸</button>
+        </div>`);
     }
 
     if (s.phase === 'invest') {
       const key = keyOf(s);
-      if (investKey !== key) { investKey = key; alloc = {}; investSent = false; }
+      if (investKey !== key) { investKey = key; alloc = {}; cons = []; investSent = false; }
       const done = (s.done || []).includes(me()) || investSent;
       if (s.collecting && !done) sendInvest();
       if (done || s.collecting) return msg('<div class="vyn-big">Investováno ✓</div><p>Čekáme na ostatní.</p>');
@@ -81,11 +88,14 @@
 
     if (s.phase === 'results') {
       if (!s.revealed) return msg('<div class="vyn-big">Počítají se peníze…</div><p>Sleduj obrazovku.</p>');
-      const g = s.gains?.[me()] || 0;
+      const e = s.earn?.[me()] || { tokens: 0, bonus: 0, div: 0 };
+      const g = e.tokens + e.bonus + e.div;
       const won = (s.winners || []).includes(me());
       if (resultKey !== keyOf(s)) { resultKey = keyOf(s); pad.vibrate(won ? [60, 50, 60, 50, 200] : g ? [40, 40, 40] : 30); }
-      return msg(`${won ? '<div class="vyn-emoji-big">🏆</div>' : ''}<div class="muted">Dostal jsi</div>
+      return msg(`${won ? '<div class="vyn-emoji-big">🏆</div>' : ''}<div class="muted">Vydělal jsi</div>
         <div class="vyn-money">+${g} mil.</div>${won ? '<p><b>Zákazník kupuje tvůj vynález!</b></p>' : ''}
+        <ul class="vyn-earn"><li>Investice do tebe: <b>+${e.tokens}</b></li>
+          <li>Splněné omezení: <b>${e.bonus ? '+1' : '0'}</b></li><li>Dividenda z vítěze: <b>+${e.div}</b></li></ul>
         <p class="muted">Celkem máš ${s.totals?.[me()] || 0} mil.</p>`);
     }
 
@@ -96,6 +106,7 @@
       const won = (s.winners || []).includes(me());
       return msg(`${won ? '<div class="vyn-emoji-big">🏆</div><div class="vyn-big">Vyhrál jsi!</div>' : mine !== undefined ? `<div class="vyn-big">${place}. místo</div>` : '<div class="vyn-big">Konec partie</div>'}
         ${mine !== undefined ? `<div class="vyn-money">${mine} mil.</div>` : ''}
+        ${(s.titles || []).filter((t) => t.slots.includes(me())).map((t) => `<p>🎖️ <b>${esc(t.title)}</b><br><span class="muted">${esc(t.desc)}</span></p>`).join('')}
         <button class="big-btn" data-act="start">Hrát znovu</button>`);
     }
   }
@@ -125,13 +136,15 @@
   function loadDraft(key) {
     drawKey = key;
     editing = false;
-    inv = { name: '', body: [], mech: [], pivot: null };
+    inv = { name: '', slogan: '', motion: 'spin', body: [], mech: [], pivot: null };
     hist = [];
     try {
       const d = JSON.parse(pad.store.get(DRAFT_KEY) || 'null');
       if (d?.key === key) { inv = d.inv; hist = d.hist || []; }
     } catch {}
     $('vyn-name').value = inv.name || '';
+    $('vyn-slogan').value = inv.slogan || '';
+    inv.motion = D.MOTION_KEYS.includes(inv.motion) ? inv.motion : 'spin';
     layer = 'body'; colorIdx = 0; pivotMode = false;
     renderTools();
     if (S) { renderLayers(); composite(); }
@@ -161,8 +174,9 @@
     cx.fillRect(0, 0, S, S);
     const onMech = layer === 'mech';
     const pivot = D.pivotOf(inv);
-    D.draw(cx, { body: bodyC, mech: mechC, pivot }, 0, 0, S, pivotMode ? previewAngle : 0,
-      { bodyAlpha: onMech ? 0.35 : 1, mechAlpha: onMech ? 1 : 0.55 });
+    const pv = pivotMode ? previewPose() : { angle: 0, dy: 0 };
+    D.draw(cx, { body: bodyC, mech: mechC, pivot }, 0, 0, S, pv.angle,
+      { bodyAlpha: onMech ? 0.35 : 1, mechAlpha: onMech ? 1 : 0.55, dy: pv.dy });
     if (onMech) {
       const x = pivot[0] * k, y = pivot[1] * k, r = 14 * k;
       cx.strokeStyle = '#7c3aed';
@@ -178,9 +192,10 @@
   function renderTools() {
     el.querySelectorAll('[data-layer]').forEach((b) => b.classList.toggle('on', b.dataset.layer === layer && !pivotMode));
     $('vyn-pivot').classList.toggle('on', pivotMode);
+    $('vyn-motion').textContent = { spin: '⟳ Točí', swing: '↔ Kývá', pump: '↕ Pumpuje' }[inv?.motion || 'spin'];
     el.querySelectorAll('[data-c]').forEach((b) => b.classList.toggle('on', Number(b.dataset.c) === colorIdx));
     $('vyn-help').textContent = pivotMode
-      ? 'Klepni, kolem čeho se má mechanismus točit.'
+      ? (inv?.motion === 'pump' ? 'Pumpuje nahoru a dolů. Čep je jen pro náhled.' : 'Klepni, kolem čeho se má mechanismus točit nebo kývat.')
       : layer === 'body'
         ? 'Tělo: pevná část vynálezu.'
         : 'Mechanismus: část, která se bude točit (vrtule, ruka, kladivo…).';
@@ -236,6 +251,13 @@
     saveDraft();
   }
 
+  // Preview of the chosen motion while the pivot tool is on.
+  function previewPose() {
+    if (inv.motion === 'swing') return { angle: Math.sin(previewAngle * 2) * 0.9, dy: 0 };
+    if (inv.motion === 'pump') return { angle: 0, dy: Math.sin(previewAngle * 2.5) * 0.1 };
+    return { angle: previewAngle, dy: 0 };
+  }
+
   function pivotLoop() {
     if (!pivotMode || view !== 'draw' || el.hidden) return;
     previewAngle += 0.05;
@@ -246,6 +268,7 @@
   function submitDrawing() {
     if (!inv) return;
     inv.name = $('vyn-name').value.trim().slice(0, 30);
+    inv.slogan = $('vyn-slogan').value.trim().slice(0, 60);
     saveDraft();
     const key = drawKey;
     pad.store.set(MINE_KEY, JSON.stringify({ key, inv }));
@@ -266,10 +289,29 @@
     return typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function';
   }
   function askTilt() {
+    // iPhone: both sensors need a tap to allow. Ask for both on the same tap.
+    window.DeviceMotionEvent?.requestPermission?.().then((r) => { if (r === 'granted') listenShake(); }).catch(() => {});
     DeviceOrientationEvent.requestPermission?.().then((r) => {
       if (r === 'granted') listenTilt();
       apply(state);
     }).catch(() => {});
+  }
+  // A hard shake of the phone during the pitch = the "shake" effect.
+  let shaking = false, lastShake = 0;
+  function listenShake() {
+    if (shaking) return;
+    shaking = true;
+    addEventListener('devicemotion', (e) => {
+      const a = e.acceleration;
+      if (!a || a.x == null || view !== 'demo') return;
+      const t = performance.now();
+      if (Math.hypot(a.x, a.y, a.z) > 18 && t - lastShake > 900) {
+        lastShake = t;
+        demo.shakeUntil = t + 600;
+        pad.socket.emit('action', { type: 'shake' });
+        pad.vibrate(40);
+      }
+    });
   }
   let listening = false;
   function listenTilt() {
@@ -288,11 +330,11 @@
 
   function startDemo(s) {
     show('demo');
-    demo = { x: 0, angle: 0, omega: 0, layers: null };
+    demo = { x: 0, angle: 0, omega: 0, dy: 0, layers: null, motion: 'spin', shakeUntil: 0 };
     let mine = null;
     try { mine = JSON.parse(pad.store.get(MINE_KEY) || 'null'); } catch {}
     const src = mine?.key === keyOf(s) ? mine.inv : drawKey === keyOf(s) ? inv : null;
-    if (src) demo.layers = D.makeLayers(src, 400);
+    if (src) { demo.layers = D.makeLayers(src, 400); demo.motion = src.motion || 'spin'; }
     $('vyn-demo-name').textContent = s.invName || '';
     $('vyn-tilt').hidden = !(needsPermission() && !tiltOk);
     requestAnimationFrame(demoLoop);
@@ -304,8 +346,7 @@
     const dt = Math.min(0.05, (t - (lastT || t)) / 1000);
     lastT = t;
     demo.x = finger ? finger.x : tilt;
-    demo.omega += (demo.x * 9 - demo.omega) * Math.min(1, dt * 6);
-    demo.angle += demo.omega * dt;
+    D.step(demo, demo.motion, demo.x, dt);
     const c = $('vyn-demo-cv');
     const size = Math.floor(Math.min(c.parentElement.clientWidth - 32, innerHeight * 0.38));
     const dpr = window.devicePixelRatio || 1;
@@ -315,7 +356,8 @@
     }
     const g = c.getContext('2d');
     g.clearRect(0, 0, c.width, c.height);
-    if (demo.layers) D.draw(g, demo.layers, 0, 0, c.width, demo.angle, { paper: true });
+    const j = t < demo.shakeUntil ? c.width * 0.03 : 0;
+    if (demo.layers) D.draw(g, demo.layers, (Math.random() - 0.5) * j, (Math.random() - 0.5) * j, c.width, demo.angle, { paper: true, dy: demo.dy });
     $('vyn-meter').style.transform = `translateX(${demo.x * 45}%)`;
     requestAnimationFrame(demoLoop);
   }
@@ -328,6 +370,7 @@
 
   // ---------- Invest ----------
   let alloc = {};
+  let cons = [];             // slots I think really used their constraint
   let investKey = '';
   let investSent = false;
   let resultKey = '';
@@ -343,6 +386,7 @@
         <div class="vyn-inv-name">${esc(i.name)}</div>
         <div class="vyn-inv-by">${esc(s.names?.[i.slot])}</div>
         <div class="vyn-coins"></div>
+        <button class="vyn-cons" data-cons="${i.slot}">Splnil omezení?<br><i>${esc(i.constraint)}</i></button>
       </div>`).join('');
     requestAnimationFrame(() => {
       for (const i of others) {
@@ -362,12 +406,21 @@
       const n = alloc[card.dataset.slot] || 0;
       card.querySelector('.vyn-coins').textContent = n ? '🪙'.repeat(n) : 'klepni = vsadit';
       card.classList.toggle('has', n > 0);
+      card.querySelector('.vyn-cons').classList.toggle('on', cons.includes(Number(card.dataset.slot)));
     });
     $('vyn-invest-send').disabled = left > 0;
   }
 
   let press = null;
   function investDown(e) {
+    const cb = e.target.closest('[data-cons]');
+    if (cb) {
+      const sl = Number(cb.dataset.cons);
+      cons = cons.includes(sl) ? cons.filter((x) => x !== sl) : [...cons, sl];
+      pad.vibrate(10);
+      renderInvest();
+      return;
+    }
     const card = e.target.closest('.vyn-inv');
     if (!card) return;
     e.preventDefault();
@@ -386,7 +439,7 @@
 
   function sendInvest() {
     const key = investKey;
-    pad.socket.emit('submit', { kind: 'invest', data: alloc }, (res) => {
+    pad.socket.emit('submit', { kind: 'invest', data: { tokens: alloc, cons } }, (res) => {
       if (res?.error) return;
       if (key === investKey) { investSent = true; apply(state); }
     });
@@ -407,6 +460,7 @@
           <button class="vyn-tab" data-layer="body">Tělo</button>
           <button class="vyn-tab" data-layer="mech">Mechanismus</button>
           <button class="vyn-tab" id="vyn-pivot">⊕ Čep</button>
+          <button class="vyn-tab" id="vyn-motion">⟳ Točí</button>
         </div>
         <div class="vyn-row">
           ${D.COLORS.map((c, i) => `<button class="vyn-color" data-c="${i}" style="--col:${c}" aria-label="barva ${i + 1}"></button>`).join('')}
@@ -417,19 +471,28 @@
           <input id="vyn-name" maxlength="30" placeholder="Název vynálezu" autocomplete="off">
           <button id="vyn-send" class="vyn-send">Odevzdat</button>
         </div>
+        <div class="vyn-row">
+          <input id="vyn-slogan" maxlength="60" placeholder="Slogan (nepovinný)" autocomplete="off">
+        </div>
       </div>
       <div id="vyn-demo" class="vyn-demo" hidden>
         <div id="vyn-demo-name" class="vyn-demo-name"></div>
         <canvas id="vyn-demo-cv"></canvas>
         <div class="vyn-meter-track"><div id="vyn-meter" class="vyn-meter"></div></div>
-        <div class="vyn-demo-help">Mluv nahlas a nakláněj telefon doleva a doprava. Nebo táhni prstem.</div>
-        <button id="vyn-tilt" class="vyn-btn" hidden>Povolit náklon</button>
+        <div class="vyn-demo-help">Mluv nahlas a nakláněj telefon doleva a doprava (nebo táhni prstem). Zatřes s ním!</div>
+        <button id="vyn-tilt" class="vyn-btn" hidden>Povolit náklon a třes</button>
+        <div class="vyn-fxrow">
+          <button class="vyn-fx-btn" data-fx="fx-sparks">✨<span>Jiskry</span></button>
+          <button class="vyn-fx-btn" data-fx="fx-motor">🔊<span>Motor</span></button>
+          <button class="vyn-fx-btn" data-fx="fx-break">💥<span>Porucha</span></button>
+          <button class="vyn-fx-btn" data-fx="shake">🫨<span>Třes</span></button>
+        </div>
         <button id="vyn-done" class="big-btn">Hotovo</button>
       </div>
       <div id="vyn-invest" class="vyn-invest" hidden>
         <div id="vyn-left" class="vyn-left"></div>
         <div id="vyn-grid" class="vyn-grid"></div>
-        <div class="vyn-demo-help">Klepnutí = vsadit žeton, podržení = vrátit.</div>
+        <div class="vyn-demo-help">Klepnutí na kartu = vsadit žeton, podržení = vrátit. Dole hlasuješ, jestli vynález použil své omezení.</div>
         <button id="vyn-invest-send" class="big-btn">Investovat</button>
       </div>`;
 
@@ -456,6 +519,13 @@
       renderTools(); composite();
     }));
     $('vyn-undo').addEventListener('click', undo);
+    $('vyn-motion').addEventListener('click', () => {
+      const k = D.MOTION_KEYS;
+      inv.motion = k[(k.indexOf(inv.motion) + 1) % k.length];
+      if (!pivotMode) { pivotMode = true; layer = 'mech'; requestAnimationFrame(pivotLoop); }
+      saveDraft(); renderTools(); composite();
+    });
+    $('vyn-slogan').addEventListener('input', () => { inv.slogan = $('vyn-slogan').value; saveDraft(); });
     $('vyn-name').addEventListener('input', () => { inv.name = $('vyn-name').value; saveDraft(); });
     $('vyn-send').addEventListener('click', submitDrawing);
     addEventListener('resize', () => requestAnimationFrame(sizeCanvas));
@@ -473,8 +543,13 @@
     });
     for (const ev of ['pointerup', 'pointercancel']) demoEl.addEventListener(ev, (e) => { if (finger?.id === e.pointerId) finger = null; });
     $('vyn-done').addEventListener('click', () => pad.socket.emit('action', { type: 'done' }));
+    el.querySelectorAll('[data-fx]').forEach((b) => b.addEventListener('click', () => {
+      pad.socket.emit('action', { type: b.dataset.fx });
+      pad.vibrate(25);
+      if (b.dataset.fx === 'shake') demo.shakeUntil = performance.now() + 600;
+    }));
     $('vyn-tilt').addEventListener('click', askTilt);
-    if (!needsPermission()) listenTilt();
+    if (!needsPermission()) { listenTilt(); listenShake(); }
 
     const grid = $('vyn-grid');
     grid.addEventListener('pointerdown', investDown);
@@ -488,6 +563,7 @@
       if (act === 'start') pad.socket.emit('action', { type: 'start' });
       if (act === 'tilt') askTilt();
       if (act === 'edit') { editing = true; sentKey = ''; apply(state); }
+      if (act?.startsWith('react-')) { pad.socket.emit('action', { type: act }); pad.vibrate(15); }
     });
 
     setInterval(() => {

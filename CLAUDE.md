@@ -26,8 +26,9 @@ show via a `state` object that the server also remembers for phones that (re)joi
 | `public/host.html` / `host.js` | PC: lobby panel (QR, code, players), game menu, canvas loop, game API. |
 | `public/games/connection.js` | Game "Test připojení": rectangles moved by joysticks. |
 | `public/games/basket.js` | Game "Koš": flick balls into a moving basket, 60 s, team score. |
-| `public/games/vynalezci.js` | Game "Vynálezci" (stage 1 MVP): phase state machine + TV screens. GDD: https://claude.ai/artifact/Jh8FZYfJbcqhcBYAErriFZ |
-| `public/games/vynalezci-obsah.js` | `window.VYN_CUSTOMERS`: the 30 customer prompts (adult tone). Ids must stay stable. |
+| `public/games/vynalezci.js` | Game "Vynálezci" (stages 1+2): phase state machine + TV screens. GDD: https://claude.ai/artifact/Jh8FZYfJbcqhcBYAErriFZ |
+| `public/games/vynalezci-obsah.js` | `window.VYN_CUSTOMERS` (30 customer prompts, adult tone, ids must stay stable) and `VYN_CONSTRAINTS` (60). |
+| `public/games/vynalezci-zvuk.js` | `window.VYN_SOUND`: Web Audio synth effects, motor hum, customer voice via `speechSynthesis`, mute (M). |
 | `public/shared/vynalezci-draw.js` | `window.VYN_DRAW`: drawing format, rendering, `sanitize()`. Loaded by both host and phone. |
 | `public/pads/vynalezci.js` | Phone screens for Vynálezci (drawing, pitch tilt, investing, messages). |
 | `public/controller.html` / `controller.js` | Phone: join form, then idle / joystick / flick controls or a registered pad, depending on `state.controls`. |
@@ -41,10 +42,11 @@ Phone → server → host:
 - `input {x, y}` (−1..1, volatile, 30 Hz while joystick shown) → host gets `input {slot, x, y}`.
 - `action {type, x, y, speed}` → host gets `action {slot, type, x, y, speed}`.
   Types used: `flick` (x,y = unit direction in phone screen coords, y<0 is up; speed in phone px/ms),
-  `start` (start/restart the round from the phone), `done` (Vynálezci: presenter ends the pitch).
+  `start` (start/restart the round from the phone). Vynálezci pitch: `done` (presenter ends), `shake`,
+  `fx-sparks`, `fx-motor`, `fx-break` (presenter), `react-wow`, `react-what`, `react-money` (audience).
 - `submit {kind, data}` (ack callback → `{ok}` or `{error}`) → host gets `submit {slot, kind, data}`.
   For bigger content; `data` is any JSON up to 64 kB (`MAX_SUBMIT_BYTES`), the host must validate it.
-  Kinds used: `invention` (Vynálezci drawing), `invest` (`{slot: tokens}`).
+  Kinds used: `invention` (Vynálezci drawing), `invest` (`{tokens: {slot: n}, cons: [slots]}`).
 
 Host → server → phones:
 - `host:create {code?, hostKey?}` → reply `{code, hostKey, players}` (rejoins room after reload).
@@ -79,19 +81,22 @@ Server → clients: `players [{slot,name,connected}]` (host), `host-status`, `ro
    The server's `action` relay accepts any `type`; only `x`, `y` (clamped −1..1) and `speed` pass through;
    use `submit` for anything bigger.
 
-## Vynálezci (stage 1 MVP)
+## Vynálezci (GDD stages 1 + 2)
 
 Flow (host `phase`): `intro` (needs 3–4 connected players) → per round ×3: `brief` 15 s → `workshop` 90 s
 → `pitch` 40 s per player (random order) → `invest` 30 s → `results` (reveal, then 30 s) → `final`.
 Timed phases that wait on phones end with `collecting: true` for 3 s so phones auto-send what they have.
 Enter/space on the PC skips the current phase. State sent to phones: `{controls:'vynalezci', phase, match,
 round, participants, names, secs, collecting, ...}` plus per phase `customer`, `done`, `presenter`,
-`inventions` (invest only), `gains/totals/winners`. Phones keep the drawing draft in `localStorage`
+`constraints` (brief/workshop), `inventions` (invest only, with each `constraint`), `earn/totals/winners`
+(results), `titles` (final). Phones keep the drawing draft in `localStorage`
 (`cpg-vyn-draft`, keyed by `match:round`), so a reload doesn't lose it. During the pitch the presenter's
-phone sends `input {x}` (tilt via DeviceOrientation, or finger drag; iOS asks permission on a button) and
-the TV spins the mechanism at `x * 9` rad/s. Scoring: 1 token = 1 mil. Not in stage 1 (GDD stages 2–3):
-slogan, constraints, other motion types, shake, effects, reactions, sounds, dividends, upgrade round,
-player-written final, patent office.
+phone sends `input {x}` (tilt via DeviceOrientation, or finger drag; iOS asks permission on a button,
+which also enables DeviceMotion shake detection). `VYN_DRAW.step()` turns tilt into motion: `spin` (speed),
+`swing` (angle), `pump` (height). Scoring per round: 1 mil. per token received, +1 mil. if more than half of
+the other voters say the inventor used their constraint, dividend 1 mil. per own token in a round winner.
+End titles (no points): Vlk z Wall Street, Neuznávaný génius, Král poruch, Nejštědřejší investor.
+Not done yet (GDD stage 3): upgrade round, player-written final, patent office gallery, audience investors.
 
 ## Run and test locally
 

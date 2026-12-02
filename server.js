@@ -16,6 +16,7 @@ const PORT = Number(process.env.PORT) || 3000;
 const BASE_PATH = normalizeBase(process.env.BASE_PATH || '/');
 const MAX_PLAYERS = 4;
 const RECONNECT_GRACE_MS = 60_000;
+const MAX_SUBMIT_BYTES = 64 * 1024; // one drawing or text answer from a phone
 // Sites allowed to talk to this server when the pages are hosted elsewhere
 // (GitHub Pages). Comma-separated; '*' allows any.
 const CORS_ORIGINS = (process.env.CORS_ORIGINS || 'https://orel741.github.io')
@@ -197,6 +198,23 @@ io.on('connection', (socket) => {
       speed: Math.max(0, Math.min(20, Number(msg.speed) || 0)),
     };
     sendToHost(room, 'action', action);
+  });
+
+  // Bigger player content, e.g. a drawing or a typed answer: { kind, data }.
+  // Relayed as-is (the host validates it), with a size cap. Replies { ok } or { error }.
+  socket.on('submit', (msg, reply) => {
+    const ack = typeof reply === 'function' ? reply : () => {};
+    const d = socket.data;
+    if (d?.role !== 'player' || !msg || typeof msg !== 'object') return ack({ error: 'bad-request' });
+    const room = rooms.get(d.code);
+    const player = room?.players.get(d.playerId);
+    if (!player) return ack({ error: 'not-in-room' });
+    let size;
+    try { size = Buffer.byteLength(JSON.stringify(msg.data ?? null)); } catch { return ack({ error: 'bad-request' }); }
+    if (size > MAX_SUBMIT_BYTES) return ack({ error: 'too-big' });
+    if (!room.hostSocket) return ack({ error: 'no-host' });
+    sendToHost(room, 'submit', { slot: player.slot, kind: String(msg.kind || '').slice(0, 20), data: msg.data ?? null });
+    ack({ ok: true });
   });
 
   // Host -> all phones: which game is on and its phase. Remembered for phones that join later.

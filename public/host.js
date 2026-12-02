@@ -113,6 +113,7 @@
   socket.on('players', setPlayers);
   socket.on('input', ({ slot, x, y }) => current?.onInput?.(slot, x, y));
   socket.on('action', (a) => current?.onAction?.(a));
+  socket.on('submit', ({ slot, kind, data }) => current?.onSubmit?.(slot, kind, data));
 
   function setPlayers(list) {
     slots.forEach((s) => (s.player = null));

@@ -43,11 +43,16 @@
       <button id="flick-start" class="big-btn" hidden>Start</button>
     </div>
 
+    <!-- Vynálezci: pads/vynalezci.js builds its own screens in here -->
+    <div id="vyn" class="vyn-pad" hidden></div>
+
     <div id="overlay" class="overlay" hidden></div>
   </main>
 
   <script src="config.js"></script>
   <script src="vendor/socket.io.min.js"></script>
+  <script src="shared/vynalezci-draw.js"></script>
+  <script src="pads/vynalezci.js"></script>
   <script src="controller.js"></script>
 </body>
 </html>
